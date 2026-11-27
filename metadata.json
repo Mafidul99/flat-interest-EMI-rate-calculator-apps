@@ -1,0 +1,6 @@
+{
+  "name": "RateLens — Flat & EMI Loan Calculator",
+  "description": "iOS-crafted flat interest and reducing-balance EMI calculator with true effective APR conversion, side-by-side loan comparison, and amortization schedules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

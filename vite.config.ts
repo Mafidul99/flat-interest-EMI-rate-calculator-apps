@@ -21,8 +21,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'RateLens — Flat & EMI Calculator',
-          short_name: 'RateLens',
+          name: 'FlateRateCalculator — Flat & EMI Calculator',
+          short_name: 'FlateRate',
           description:
             'Flat interest and reducing-balance EMI calculator with true effective APR, side-by-side comparison, and offline schedules.',
           theme_color: '#007AFF',

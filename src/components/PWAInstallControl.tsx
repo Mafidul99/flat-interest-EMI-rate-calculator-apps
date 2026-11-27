@@ -63,7 +63,7 @@ export const PWAInstallButton: React.FC = () => {
               <div className="flex items-center gap-3">
                 <img
                   src="/pwa-192x192.png"
-                  alt="RateLens app icon"
+                  alt="FlateRateCalculator app icon"
                   className="w-12 h-12 rounded-[12px] bg-white border border-black/[0.08] dark:border-white/[0.1] shrink-0"
                 />
                 <div>
@@ -71,7 +71,7 @@ export const PWAInstallButton: React.FC = () => {
                     id="install-guide-title"
                     className="text-[17px] font-bold text-[#1C1C1E] dark:text-white"
                   >
-                    Install RateLens
+                    Install FlateRateCalculator
                   </h2>
                   <p className="text-[12px] text-[#636366] dark:text-[#8E8E93]">
                     Offline-ready standalone app · iOS & Android
@@ -152,7 +152,7 @@ export const PWAInstallButton: React.FC = () => {
                     3
                   </span>
                   <span>
-                    Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) to launch RateLens natively from your app drawer.
+                    Tap <strong>Install app</strong> (or <strong>Add to Home screen</strong>) to launch FlateRateCalculator natively from your app drawer.
                   </span>
                 </li>
               </ol>

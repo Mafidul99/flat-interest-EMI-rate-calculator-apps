@@ -83,7 +83,7 @@ export function ScheduleView({ currency, result }: ScheduleViewProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ratelens-schedule-${result.method}-${result.months}m.csv`;
+    a.download = `flateratecalculator-schedule-${result.method}-${result.months}m.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

@@ -173,10 +173,10 @@ export default function App() {
           >
             <img
               src="/assets/aistudio/LOGO__2__ebe549f1.png"
-              alt="RateLens logo"
+              alt="FlateRateCalculator logo"
               className="w-7 h-7 rounded-[7px] bg-white p-0.5 object-contain border border-black/[0.06] shrink-0"
             />
-            <span>Flat Rate Calculator</span>
+            <span>FlateRateCalculator</span>
           </a>
 
           <nav aria-label="Primary navigation" className="flex items-center gap-7">
@@ -224,10 +224,10 @@ export default function App() {
         <span className="inline-flex items-center gap-2 text-[17px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0">
           <img
             src="/assets/aistudio/LOGO__2__ebe549f1.png"
-            alt="RateLens logo"
+            alt="FlateRateCalculator logo"
             className="w-6 h-6 rounded-[6px] bg-white p-0.5 object-contain border border-black/[0.06] shrink-0"
           />
-          <span>RateLens</span>
+          <span>FlateRateCalculator</span>
         </span>
         <span className="text-[14px] font-semibold text-[#636366] dark:text-[#AEAEB2] truncate">
           {navItems.find((n) => n.id === activeTab)?.label}
@@ -368,7 +368,7 @@ export default function App() {
 
       {/* Quiet Footer (Desktop) */}
       <footer className="hidden lg:block border-t border-black/[0.06] dark:border-white/[0.08] py-5 px-6 text-center text-[12px] text-[#636366] dark:text-[#8E8E93]">
-        RateLens · Standard flat-rate and reducing-balance annuity calculations · Saved scenarios stored locally on your device
+        FlateRateCalculator · Standard flat-rate and reducing-balance annuity calculations · Saved scenarios stored locally on your device
       </footer>
 
       {/* Mobile Fixed Bottom Tab Bar (60px height + safe area; combined with 48px header <= 13% viewport height) */}

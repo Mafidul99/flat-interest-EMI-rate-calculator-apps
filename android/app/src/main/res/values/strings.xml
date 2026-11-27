@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FlateRateCalculator</string>
+    <string name="title_activity_main">FlateRateCalculator</string>
+    <string name="package_name">com.nofino.flateratecalculator</string>
+    <string name="custom_url_scheme">com.nofino.flateratecalculator</string>
+</resources>

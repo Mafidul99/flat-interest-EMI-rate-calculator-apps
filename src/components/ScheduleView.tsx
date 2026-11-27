@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { CurrencyCode, LoanCalculationResult } from '../types/loan';
 import { formatCurrency } from '../utils/finance';
+import { saveOrShareCsv } from '../utils/nativeMobile';
 import { downloadSchedulePdf } from '../utils/pdfExport';
 import { SegmentedControl } from './IosControls';
 
@@ -80,13 +81,10 @@ export function ScheduleView({ currency, result }: ScheduleViewProps) {
       });
     }
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `flateratecalculator-schedule-${result.method}-${result.months}m.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveOrShareCsv(
+      `flateratecalculator-schedule-${result.method}-${result.months}m.csv`,
+      lines.join('\n')
+    );
   };
 
   const handleDownloadPdf = () => {

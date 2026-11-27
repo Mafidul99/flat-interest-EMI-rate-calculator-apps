@@ -116,11 +116,11 @@ export function IosSliderField({
 
   return (
     <div className="py-4 px-4 sm:px-5">
-      <div className="flex items-center justify-between gap-3 mb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <label htmlFor={id} className="text-[14px] font-semibold text-[#1C1C1E] dark:text-[#F5F5F7]">
           {label}
         </label>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 ml-auto">
           {rightHeaderSlot}
           {showStepper && (
             <button

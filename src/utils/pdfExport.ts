@@ -11,6 +11,7 @@ import {
 } from '../types/loan';
 import { calculateLoan, formatNumber } from './finance';
 import { GoldPortfolioSummary } from './gold';
+import { saveOrSharePdf } from './nativeMobile';
 
 function formatPdfMoney(amount: number, currency: CurrencyCode, decimals = 0): string {
   const formatted = formatNumber(amount, currency, decimals);
@@ -239,7 +240,7 @@ export function downloadSchedulePdf({
     },
   });
 
-  doc.save(`flateratecalculator-schedule-${result.method}-${result.months}m.pdf`);
+  void saveOrSharePdf(`flateratecalculator-schedule-${result.method}-${result.months}m.pdf`, doc);
 }
 
 export interface GoldPledgePdfParams {
@@ -682,7 +683,7 @@ export async function downloadGoldPledgePdf({
   }
 
   const safeAcc = (details.accountNumber || 'pledge').replace(/[^a-zA-Z0-9_-]/g, '');
-  doc.save(`gold-pledge-card-${safeAcc}-${copyMode}.pdf`);
+  await saveOrSharePdf(`gold-pledge-card-${safeAcc}-${copyMode}.pdf`, doc);
 }
 
 

@@ -10,11 +10,14 @@
   html {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior-y: contain;
   }
 
   body {
     background-color: #F2F2F7;
     color: #1C1C1E;
+    overscroll-behavior-y: contain;
   }
 
   html.dark body {
@@ -81,8 +84,17 @@ input[type="range"].ios-slider::-moz-range-thumb {
   }
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 @page {

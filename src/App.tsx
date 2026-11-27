@@ -27,6 +27,11 @@ import { GoldOrnamentView } from './components/GoldOrnamentView';
 import { SavedView } from './components/SavedView';
 import { SaveScenarioModal } from './components/SaveScenarioModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallControl';
+import {
+  hideNativeSplash,
+  registerAndroidBackHandler,
+  syncNativeStatusBar,
+} from './utils/nativeMobile';
 
 const STORAGE_KEY_SCENARIOS = 'ratelens.saved_scenarios.v1';
 const STORAGE_KEY_CURRENCY = 'ratelens.currency.v1';
@@ -209,12 +214,31 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    void syncNativeStatusBar(darkMode);
     try {
       localStorage.setItem(STORAGE_KEY_THEME, darkMode ? 'dark' : 'light');
     } catch {
       // Ignore storage errors
     }
   }, [darkMode]);
+
+  useEffect(() => {
+    void hideNativeSplash();
+  }, []);
+
+  useEffect(() => {
+    return registerAndroidBackHandler(() => {
+      if (saveModalOpen) {
+        setSaveModalOpen(false);
+        return true;
+      }
+      if (activeTab !== 'calculator') {
+        setActiveTab('calculator');
+        return true;
+      }
+      return false;
+    });
+  }, [activeTab, saveModalOpen]);
 
   useEffect(() => {
     try {
@@ -367,8 +391,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* Mobile Compact Sticky Header (<= 48px) */}
-      <header className="no-print lg:hidden sticky top-0 z-30 h-12 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] px-4 flex items-center justify-between gap-3">
+      {/* Mobile Compact Sticky Header (<= 48px + top safe area) */}
+      <header className="no-print lg:hidden sticky top-0 z-30 pt-safe px-safe bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]">
+        <div className="h-12 px-4 flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[17px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0">
           <img
             src="/assets/aistudio/LOGO__2__ebe549f1.png"
@@ -401,6 +426,7 @@ export default function App() {
           >
             {darkMode ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
           </button>
+        </div>
         </div>
       </header>
 
@@ -575,7 +601,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Tab Bar (60px height + safe area; combined with 48px header <= 13% viewport height) */}
       <nav
         aria-label="Bottom tab navigation"
-        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] pb-safe"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] pb-safe px-safe"
       >
         <div className="grid grid-cols-5 h-[60px] items-center">
           {navItems.map((item) => {

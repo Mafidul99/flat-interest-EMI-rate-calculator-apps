@@ -64,7 +64,7 @@ export const PWAInstallButton: React.FC = () => {
                 <img
                   src="/pwa-192x192.png"
                   alt="RateLens app icon"
-                  className="w-12 h-12 rounded-[12px] border border-black/[0.08] dark:border-white/[0.1] shrink-0"
+                  className="w-12 h-12 rounded-[12px] bg-white border border-black/[0.08] dark:border-white/[0.1] shrink-0"
                 />
                 <div>
                   <h2

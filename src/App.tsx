@@ -169,9 +169,14 @@ export default function App() {
               e.preventDefault();
               setActiveTab('calculator');
             }}
-            className="text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] rounded-md"
+            className="inline-flex items-center gap-2.5 text-[19px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF] rounded-md"
           >
-            RateLens
+            <img
+              src="/assets/aistudio/LOGO__2__ebe549f1.png"
+              alt="RateLens logo"
+              className="w-7 h-7 rounded-[7px] bg-white p-0.5 object-contain border border-black/[0.06] shrink-0"
+            />
+            <span>Flat Rate Calculator</span>
           </a>
 
           <nav aria-label="Primary navigation" className="flex items-center gap-7">
@@ -216,8 +221,13 @@ export default function App() {
 
       {/* Mobile Compact Sticky Header (<= 48px) */}
       <header className="lg:hidden sticky top-0 z-30 h-12 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] px-4 flex items-center justify-between gap-3">
-        <span className="text-[17px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0">
-          RateLens
+        <span className="inline-flex items-center gap-2 text-[17px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0">
+          <img
+            src="/assets/aistudio/LOGO__2__ebe549f1.png"
+            alt="RateLens logo"
+            className="w-6 h-6 rounded-[6px] bg-white p-0.5 object-contain border border-black/[0.06] shrink-0"
+          />
+          <span>RateLens</span>
         </span>
         <span className="text-[14px] font-semibold text-[#636366] dark:text-[#AEAEB2] truncate">
           {navItems.find((n) => n.id === activeTab)?.label}

@@ -4,19 +4,26 @@ import {
   Bookmark,
   Calculator,
   CalendarRange,
+  Gem,
   Moon,
   Sun,
 } from 'lucide-react';
 import {
   AppTab,
   CurrencyCode,
+  GoldOrnamentItem,
+  GoldPhotoAttachment,
+  GoldPledgeDetails,
   LoanInput,
+  SavedGoldPledge,
   SavedScenario,
 } from './types/loan';
 import { CURRENCIES, calculateLoan } from './utils/finance';
+import { DEFAULT_GOLD_RATE_24K } from './utils/gold';
 import { CalculatorView } from './components/CalculatorView';
 import { CompareView } from './components/CompareView';
 import { ScheduleView } from './components/ScheduleView';
+import { GoldOrnamentView } from './components/GoldOrnamentView';
 import { SavedView } from './components/SavedView';
 import { SaveScenarioModal } from './components/SaveScenarioModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallControl';
@@ -24,6 +31,52 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallContr
 const STORAGE_KEY_SCENARIOS = 'ratelens.saved_scenarios.v1';
 const STORAGE_KEY_CURRENCY = 'ratelens.currency.v1';
 const STORAGE_KEY_THEME = 'ratelens.theme.v1';
+const STORAGE_KEY_GOLD_DRAFT = 'flaterate.gold_draft.v1';
+const STORAGE_KEY_GOLD_SAVED = 'flaterate.gold_pledges.v1';
+
+function createDefaultGoldDetails(currency: CurrencyCode): GoldPledgeDetails {
+  const rate24k = DEFAULT_GOLD_RATE_24K[currency];
+  return {
+    lenderName: 'Nofino Rural Finance Private Limited',
+    cinTin: 'CIN - U64990AS2023PTC025316 | TIN No. - SHLN04275F',
+    branch: 'Mandia',
+    borrowerName: 'Sadek Ali',
+    accountNumber: '233',
+    applicationDate: new Date().toLocaleString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }),
+    facilityNature: 'Gold Loan',
+    loanPurpose: 'Personal',
+    goldRate24kPerGram: rate24k,
+    ltvPercent: 75,
+    loanAmount: currency === 'INR' ? 20236 : Math.round(rate24k * 2.6 * 0.916 * 0.75),
+    tenureMonths: 12,
+    interestRate: currency === 'INR' ? 30 : 12,
+    processingFee: currency === 'INR' ? 236 : 25,
+    foreclosureTerms: 'If closed before than 90 Days, 1.5% of the outstanding + GST',
+    penalCharges: '1% Per day on the overdue amount',
+    repaymentMethod: 'flat',
+  };
+}
+
+function createDefaultOrnaments(): GoldOrnamentItem[] {
+  return [
+    {
+      id: 'orn-default-1',
+      ornamentType: '',
+      pieces: 0,
+      grossWeight: 0,
+      deductions: 0,
+      carat: '22K',
+      remarks: '',
+    },
+  ];
+}
 
 function createDefaultInput(currency: CurrencyCode): LoanInput {
   const preset = CURRENCIES[currency].presets[0];
@@ -88,6 +141,72 @@ export default function App() {
 
   const [saveModalOpen, setSaveModalOpen] = useState(false);
 
+  const [goldDetails, setGoldDetails] = useState<GoldPledgeDetails>(() => {
+    const defaults = createDefaultGoldDetails(currency);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_GOLD_DRAFT);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.details) return { ...defaults, ...parsed.details };
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return defaults;
+  });
+
+  const [goldOrnaments, setGoldOrnaments] = useState<GoldOrnamentItem[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_GOLD_DRAFT);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.ornaments) && parsed.ornaments.length > 0) {
+          const first = parsed.ornaments[0];
+          const isLegacyDefault =
+            parsed.ornaments.length === 1 &&
+            first?.id === 'orn-default-1' &&
+            first?.ornamentType === 'Ear Ring' &&
+            first?.pieces === 2 &&
+            first?.grossWeight === 3 &&
+            first?.deductions === 0.4 &&
+            first?.customRatePerGram === undefined;
+          if (!isLegacyDefault) {
+            return parsed.ornaments;
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return createDefaultOrnaments();
+  });
+
+  const [goldPhotos, setGoldPhotos] = useState<GoldPhotoAttachment[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_GOLD_DRAFT);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.photos)) return parsed.photos;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
+  });
+
+  const [savedGoldPledges, setSavedGoldPledges] = useState<SavedGoldPledge[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_GOLD_SAVED);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
+  });
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
     try {
@@ -113,6 +232,25 @@ export default function App() {
     }
   }, [savedScenarios]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_GOLD_DRAFT,
+        JSON.stringify({ details: goldDetails, ornaments: goldOrnaments, photos: goldPhotos })
+      );
+    } catch {
+      // Ignore quota or private-mode storage errors
+    }
+  }, [goldDetails, goldOrnaments, goldPhotos]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_GOLD_SAVED, JSON.stringify(savedGoldPledges));
+    } catch {
+      // Ignore quota or private-mode storage errors
+    }
+  }, [savedGoldPledges]);
+
   const result = useMemo(() => calculateLoan(input), [input]);
 
   const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
@@ -125,6 +263,10 @@ export default function App() {
       method: 'reducing',
       annualRate: Number((nextDefault.annualRate * 1.8).toFixed(2)),
     });
+    setGoldDetails((prev) => ({
+      ...prev,
+      goldRate24kPerGram: DEFAULT_GOLD_RATE_24K[nextCurrency],
+    }));
   };
 
   const handleSaveScenario = (title: string) => {
@@ -151,17 +293,23 @@ export default function App() {
     setActiveTab('compare');
   };
 
-  const navItems: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'calculator', label: 'Calculator', icon: Calculator },
-    { id: 'compare', label: 'Compare', icon: ArrowRightLeft },
-    { id: 'schedule', label: 'Schedule', icon: CalendarRange },
-    { id: 'saved', label: 'Saved', icon: Bookmark },
+  const navItems: {
+    id: AppTab;
+    label: string;
+    mobileLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: 'calculator', label: 'Calculator', mobileLabel: 'Calculator', icon: Calculator },
+    { id: 'compare', label: 'Compare', mobileLabel: 'Compare', icon: ArrowRightLeft },
+    { id: 'schedule', label: 'Schedule', mobileLabel: 'Schedule', icon: CalendarRange },
+    { id: 'gold', label: 'Gold Ornament', mobileLabel: 'Gold', icon: Gem },
+    { id: 'saved', label: 'Saved', mobileLabel: 'Saved', icon: Bookmark },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F2F2F7] dark:bg-black text-[#1C1C1E] dark:text-[#F5F5F7]">
+    <div className="print-shell min-h-screen flex flex-col bg-[#F2F2F7] dark:bg-black text-[#1C1C1E] dark:text-[#F5F5F7]">
       {/* Desktop Top Bar: Strict 3-Zone Contract (Brand — Nav Links — Primary Action) */}
-      <header className="hidden lg:block sticky top-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]">
+      <header className="no-print hidden lg:block sticky top-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08]">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#calculator"
@@ -220,7 +368,7 @@ export default function App() {
       </header>
 
       {/* Mobile Compact Sticky Header (<= 48px) */}
-      <header className="lg:hidden sticky top-0 z-30 h-12 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] px-4 flex items-center justify-between gap-3">
+      <header className="no-print lg:hidden sticky top-0 z-30 h-12 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md border-b border-black/[0.06] dark:border-white/[0.08] px-4 flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[17px] font-bold tracking-tight text-[#1C1C1E] dark:text-white whitespace-nowrap shrink-0">
           <img
             src="/assets/aistudio/LOGO__2__ebe549f1.png"
@@ -257,15 +405,16 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-12">
+      <main className="print-main flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-12 print:max-w-none print:p-0">
         {/* Workspace Toolbar (Desktop & Tablet Hero Header + Currency/Theme Preferences + Mobile Install CTA) */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+        <div className="no-print flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
           <div className="flex items-start justify-between gap-3 sm:block">
             <div>
               <h1 className="text-[24px] sm:text-[28px] font-bold tracking-tight text-[#1C1C1E] dark:text-white text-balance leading-tight">
                 {activeTab === 'calculator' && 'Flat Interest & EMI Calculator'}
                 {activeTab === 'compare' && 'Flat vs. Reducing Offer Comparison'}
                 {activeTab === 'schedule' && 'Installment & Interest Schedule'}
+                {activeTab === 'gold' && 'Edit & Appraise'}
                 {activeTab === 'saved' && 'Saved Loan Scenarios'}
               </h1>
               <p className="text-[13px] sm:text-[14px] text-[#636366] dark:text-[#8E8E93] mt-1">
@@ -274,7 +423,9 @@ export default function App() {
                 {activeTab === 'compare' &&
                   'Evaluate flat-rate quotes directly against reducing-balance bank offers.'}
                 {activeTab === 'schedule' &&
-                  'Inspect monthly or annual principal and interest splits and export CSV.'}
+                  'Inspect monthly or annual principal and interest splits and export PDF or CSV.'}
+                {activeTab === 'gold' &&
+                  'Type gold ornament and loan sanction values, submit to view the A4 One-Page sheet, and print Branch & Customer copies.'}
                 {activeTab === 'saved' &&
                   'Reopen saved loan configurations or compare two quotes side by side.'}
               </p>
@@ -344,6 +495,56 @@ export default function App() {
 
         {activeTab === 'schedule' && <ScheduleView currency={currency} result={result} />}
 
+        {activeTab === 'gold' && (
+          <GoldOrnamentView
+            currency={currency}
+            details={goldDetails}
+            ornaments={goldOrnaments}
+            photos={goldPhotos}
+            savedPledges={savedGoldPledges}
+            onChangeDetails={setGoldDetails}
+            onChangeOrnaments={setGoldOrnaments}
+            onChangePhotos={setGoldPhotos}
+            onSavePledge={() => {
+              const record: SavedGoldPledge = {
+                id: `gp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                createdAt: new Date().toISOString(),
+                currency,
+                details: { ...goldDetails },
+                ornaments: goldOrnaments.map((o) => ({ ...o })),
+                photos: goldPhotos.map((p) => ({ ...p })),
+              };
+              setSavedGoldPledges((prev) => [record, ...prev]);
+            }}
+            onLoadPledge={(pledge) => {
+              setCurrency(pledge.currency);
+              setGoldDetails(pledge.details);
+              setGoldOrnaments(pledge.ornaments);
+              setGoldPhotos(pledge.photos);
+            }}
+            onDeletePledge={(id) =>
+              setSavedGoldPledges((prev) => prev.filter((item) => item.id !== id))
+            }
+            onResetPledge={() => {
+              setGoldDetails(createDefaultGoldDetails(currency));
+              setGoldOrnaments(createDefaultOrnaments());
+              setGoldPhotos([]);
+            }}
+            onApplyToCalculator={(d) => {
+              setInput({
+                principal: d.loanAmount,
+                annualRate: d.interestRate,
+                tenureValue: d.tenureMonths,
+                tenureUnit: 'months',
+                method: d.repaymentMethod,
+                processingFee: d.processingFee,
+                feeType: 'fixed',
+              });
+              setActiveTab('calculator');
+            }}
+          />
+        )}
+
         {activeTab === 'saved' && (
           <SavedView
             scenarios={savedScenarios}
@@ -367,16 +568,16 @@ export default function App() {
       </main>
 
       {/* Quiet Footer (Desktop) */}
-      <footer className="hidden lg:block border-t border-black/[0.06] dark:border-white/[0.08] py-5 px-6 text-center text-[12px] text-[#636366] dark:text-[#8E8E93]">
+      <footer className="no-print hidden lg:block border-t border-black/[0.06] dark:border-white/[0.08] py-5 px-6 text-center text-[12px] text-[#636366] dark:text-[#8E8E93]">
         FlateRateCalculator · Standard flat-rate and reducing-balance annuity calculations · Saved scenarios stored locally on your device
       </footer>
 
       {/* Mobile Fixed Bottom Tab Bar (60px height + safe area; combined with 48px header <= 13% viewport height) */}
       <nav
         aria-label="Bottom tab navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] pb-safe"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-[#1C1C1E]/90 backdrop-blur-md border-t border-black/[0.08] dark:border-white/[0.1] pb-safe"
       >
-        <div className="grid grid-cols-4 h-[60px] items-center">
+        <div className="grid grid-cols-5 h-[60px] items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -384,6 +585,7 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
+                aria-label={item.label}
                 onClick={() => setActiveTab(item.id)}
                 className={`min-h-[44px] h-full flex flex-col items-center justify-center gap-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#007AFF] ${
                   active
@@ -391,9 +593,9 @@ export default function App() {
                     : 'text-[#636366] dark:text-[#8E8E93]'
                 }`}
               >
-                <Icon className="w-[21px] h-[21px]" />
+                <Icon className="w-[20px] h-[20px]" />
                 <span className="text-[10px] font-semibold tracking-tight whitespace-nowrap">
-                  {item.label}
+                  {item.mobileLabel}
                   {item.id === 'saved' && savedScenarios.length > 0 ? ` (${savedScenarios.length})` : ''}
                 </span>
               </button>

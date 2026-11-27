@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, FileText } from 'lucide-react';
 import { CurrencyCode, LoanCalculationResult } from '../types/loan';
 import { formatCurrency } from '../utils/finance';
+import { downloadSchedulePdf } from '../utils/pdfExport';
 import { SegmentedControl } from './IosControls';
 
 interface ScheduleViewProps {
@@ -88,6 +89,17 @@ export function ScheduleView({ currency, result }: ScheduleViewProps) {
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadPdf = () => {
+    downloadSchedulePdf({
+      currency,
+      result,
+      granularity,
+      basis,
+      monthlyRows: activeRows,
+      yearlyRows,
+    });
+  };
+
   return (
     <div className="space-y-4">
       <section className="bg-white dark:bg-[#1C1C1E] rounded-2xl border border-black/[0.06] dark:border-white/[0.08] p-5">
@@ -134,14 +146,25 @@ export function ScheduleView({ currency, result }: ScheduleViewProps) {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleDownloadCsv}
-              className="min-h-[42px] px-4 py-2 rounded-[12px] bg-[#007AFF] hover:bg-[#0066D6] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
-            >
-              <Download className="w-4 h-4 shrink-0" />
-              Download CSV
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="min-h-[42px] px-4 py-2 rounded-[12px] bg-[#007AFF] hover:bg-[#0066D6] active:scale-[0.98] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              >
+                <FileText className="w-4 h-4 shrink-0" />
+                Download PDF
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadCsv}
+                className="min-h-[42px] px-4 py-2 rounded-[12px] bg-[#F2F2F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] active:scale-[0.98] text-[#1C1C1E] dark:text-white text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#007AFF]"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                CSV
+              </button>
+            </div>
           </div>
         </div>
 

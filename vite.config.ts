@@ -14,6 +14,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: [
           'assets/aistudio/LOGO__2__ebe549f1.png',
+          'assets/aistudio/FINA_LOGO_WITH_NAME_8d5d29e7.png',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',

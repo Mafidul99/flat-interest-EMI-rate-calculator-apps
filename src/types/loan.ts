@@ -6,7 +6,58 @@ export type FeeType = 'percent' | 'fixed';
 
 export type CurrencyCode = 'USD' | 'INR' | 'EUR' | 'GBP' | 'AED' | 'SGD' | 'CAD' | 'AUD';
 
-export type AppTab = 'calculator' | 'compare' | 'schedule' | 'saved';
+export type AppTab = 'calculator' | 'compare' | 'schedule' | 'gold' | 'saved';
+
+export type GoldCarat = '24K' | '22K' | '20K' | '18K' | '14K';
+
+export interface GoldOrnamentItem {
+  id: string;
+  ornamentType: string;
+  pieces: number;
+  grossWeight: number;
+  deductions: number;
+  carat: GoldCarat;
+  customRatePerGram?: number;
+  remarks: string;
+  photoDataUrl?: string;
+}
+
+export interface GoldPhotoAttachment {
+  id: string;
+  label: string;
+  dataUrl: string;
+  addedAt: string;
+}
+
+export interface GoldPledgeDetails {
+  lenderName: string;
+  cinTin: string;
+  branch: string;
+  borrowerName: string;
+  accountNumber: string;
+  applicationDate: string;
+  facilityNature: string;
+  loanPurpose: string;
+  goldRate24kPerGram: number;
+  ltvPercent: number;
+  manualMaxEligibleLoan?: number;
+  loanAmount: number;
+  tenureMonths: number;
+  interestRate: number;
+  processingFee: number;
+  foreclosureTerms: string;
+  penalCharges: string;
+  repaymentMethod: InterestMethod;
+}
+
+export interface SavedGoldPledge {
+  id: string;
+  createdAt: string;
+  currency: CurrencyCode;
+  details: GoldPledgeDetails;
+  ornaments: GoldOrnamentItem[];
+  photos: GoldPhotoAttachment[];
+}
 
 export interface CurrencyConfig {
   code: CurrencyCode;

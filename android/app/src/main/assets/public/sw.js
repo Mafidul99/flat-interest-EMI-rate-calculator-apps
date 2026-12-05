@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "039d75167acf9b217df420924b51595d"
   }, {
     "url": "index.html",
-    "revision": "3cd9532402b7c8d44e5d34199e61c984"
+    "revision": "a4bdb81133afbcf3f8fade5b629d1713"
   }, {
     "url": "apple-touch-icon.png",
     "revision": "9f5794ec6833cb7e200fcb37bfceafbb"
@@ -95,31 +95,31 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/web-l0cX3eHA.js",
+    "url": "assets/web-DOD3NK78.js",
     "revision": null
   }, {
-    "url": "assets/web-DurMfF8-.js",
+    "url": "assets/web-DJPXeUus.js",
     "revision": null
   }, {
-    "url": "assets/web-BwRx9eNX.js",
+    "url": "assets/web-DH3Em4vB.js",
     "revision": null
   }, {
-    "url": "assets/web-Btpbq_Hz.js",
+    "url": "assets/web-Bl2B_185.js",
     "revision": null
   }, {
     "url": "assets/purify.es-BQJV6A36.js",
     "revision": null
   }, {
-    "url": "assets/index.es-BBZxOz3e.js",
+    "url": "assets/index.es-SZxn5MJJ.js",
     "revision": null
   }, {
-    "url": "assets/index-BN9DHeIg.js",
+    "url": "assets/index-DuP5pHuo.css",
     "revision": null
   }, {
-    "url": "assets/index-08q07Kit.css",
+    "url": "assets/index-D4gQWTQK.js",
     "revision": null
   }, {
-    "url": "assets/html2canvas-DrehD2aX.js",
+    "url": "assets/html2canvas-poO4UAWI.js",
     "revision": null
   }, {
     "url": "assets/aistudio/LOGO__2__ebe549f1.png",
@@ -150,7 +150,9 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "e59db4a80ef9792e7f1e00fdb9ab6dcd"
   }], {});
   workbox.cleanupOutdatedCaches();
-  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html")));
+  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html"), {
+    denylist: [/^\/api\//]
+  }));
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
     "cacheName": "google-fonts-cache",
     plugins: [new workbox.ExpirationPlugin({

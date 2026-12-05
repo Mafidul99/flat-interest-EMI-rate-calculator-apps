@@ -35,23 +35,19 @@ function SinglePledgeCard({
   compact: boolean;
   includePhotos: boolean;
 }) {
-  const attachedPhotos: { label: string; src: string }[] = [];
+  const minRows = compact ? 5 : 7;
+  const emptyRowCount = Math.max(0, minRows - ornaments.length);
+  const totalBodyRows = ornaments.length + emptyRowCount;
+
+  const mergedImages: string[] = [];
   if (includePhotos) {
-    ornaments.forEach((o, i) => {
-      if (o.photoDataUrl) {
-        attachedPhotos.push({
-          label: `${i + 1}. ${o.ornamentType || 'Ornament'} (${o.carat})`,
-          src: o.photoDataUrl,
-        });
-      }
+    ornaments.forEach((item) => {
+      if (item.photoDataUrl) mergedImages.push(item.photoDataUrl);
     });
     photos.forEach((p) => {
-      attachedPhotos.push({ label: p.label || 'Gold Photo', src: p.dataUrl });
+      if (p.dataUrl) mergedImages.push(p.dataUrl);
     });
   }
-
-  const minRows = compact ? (attachedPhotos.length > 0 ? 3 : 5) : 7;
-  const emptyRowCount = Math.max(0, minRows - ornaments.length);
 
   const repaymentText =
     details.repaymentMethod === 'flat'
@@ -219,13 +215,13 @@ function SinglePledgeCard({
       {/* Ornament Details & Appraiser Table */}
       <table className={`w-full border-collapse table-fixed ${textSize}`}>
         <colgroup>
-          <col className="w-[24%]" />
-          <col className="w-[10%]" />
+          <col className="w-[22%]" />
+          <col className="w-[9%]" />
           <col className="w-[13%]" />
           <col className="w-[12%]" />
           <col className="w-[12%]" />
           <col className="w-[10%]" />
-          <col className="w-[19%]" />
+          <col className="w-[22%]" />
         </colgroup>
         <thead>
           <tr className="bg-[#E2ECE0] border-b border-[#1f2937] text-center font-bold">
@@ -235,18 +231,17 @@ function SinglePledgeCard({
             <th className={`${cellPad} border-r border-[#1f2937]`}>Deductions (In Gms)</th>
             <th className={`${cellPad} border-r border-[#1f2937]`}>Net Weight (gm)</th>
             <th className={`${cellPad} border-r border-[#1f2937]`}>Carat age</th>
-            <th className={cellPad}>Remarks</th>
+            <th className={cellPad}>Ornament Image</th>
           </tr>
         </thead>
         <tbody>
-          {ornaments.map((item) => {
+          {ornaments.map((item, idx) => {
             const netWt = Math.max(0, item.grossWeight - item.deductions);
             const isRowBlank =
               item.ornamentType.trim() === '' &&
               item.pieces === 0 &&
               item.grossWeight === 0 &&
-              item.deductions === 0 &&
-              item.remarks.trim() === '';
+              item.deductions === 0;
             return (
               <tr key={item.id} className={`border-b border-[#1f2937] ${ornamentRowHeight}`}>
                 <td className={`${cellPad} border-r border-[#1f2937] text-center font-medium`}>
@@ -267,9 +262,33 @@ function SinglePledgeCard({
                 <td className={`${cellPad} border-r border-[#1f2937] text-center font-sans`}>
                   {isRowBlank ? '\u00A0' : item.carat}
                 </td>
-                <td className={`${cellPad} text-center truncate`}>
-                  {isRowBlank ? '\u00A0' : item.remarks || ''}
-                </td>
+                {idx === 0 && (
+                  <td
+                    rowSpan={totalBodyRows}
+                    className="p-1 border-b border-[#1f2937] text-center align-middle bg-white"
+                  >
+                    <div className="flex flex-wrap items-center justify-center gap-1 min-h-[1.15in]">
+                      {mergedImages.length === 1 && (
+                        <img
+                          src={mergedImages[0]}
+                          alt="Gold Ornament"
+                          style={{ width: '1.4in', height: '1.1in' }}
+                          className="object-cover rounded-[2px] border border-[#4B5563]/70 bg-white block"
+                        />
+                      )}
+                      {mergedImages.length > 1 &&
+                        mergedImages.slice(0, 4).map((src, imgIdx) => (
+                          <img
+                            key={imgIdx}
+                            src={src}
+                            alt={`Gold Ornament ${imgIdx + 1}`}
+                            style={{ width: '0.7in', height: '0.55in' }}
+                            className="object-cover rounded-[2px] border border-[#4B5563]/70 bg-white block"
+                          />
+                        ))}
+                    </div>
+                  </td>
+                )}
               </tr>
             );
           })}
@@ -282,36 +301,10 @@ function SinglePledgeCard({
               <td className="border-r border-[#1f2937]">&nbsp;</td>
               <td className="border-r border-[#1f2937]">&nbsp;</td>
               <td className="border-r border-[#1f2937]">&nbsp;</td>
-              <td>&nbsp;</td>
             </tr>
           ))}
         </tbody>
       </table>
-
-      {/* Framed Gold Ornament Photo Box inside the Card (Image only, no name) */}
-      {attachedPhotos.length > 0 && (
-        <div className={`border-b border-[#1f2937] bg-[#F9FAFB] ${compact ? 'px-2 py-1' : 'px-2.5 py-2'}`}>
-          <div className="flex items-center justify-between mb-1">
-            <span className={`font-sans font-bold uppercase tracking-wide text-[#1f2937] ${compact ? 'text-[7.5px]' : 'text-[9px]'}`}>
-              Gold Ornament Photo Box ({attachedPhotos.length})
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {attachedPhotos.slice(0, 4).map((p, idx) => (
-              <div
-                key={idx}
-                className="border border-[#4B5563] rounded-[3px] p-0.5 bg-white shrink-0"
-              >
-                <img
-                  src={p.src}
-                  alt={p.label}
-                  className={`${compact ? 'h-10 w-14' : 'h-16 w-24'} object-cover rounded-[2px]`}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Certification Disclaimer */}
       <div

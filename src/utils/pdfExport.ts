@@ -311,7 +311,6 @@ export async function downloadGoldPledgePdf({
   }
 
   const isBoth = copyMode === 'both';
-  const hasInlinePhotos = includePhotos && attachedPhotos.length > 0;
 
   const drawCopyCard = (startY: number, copyLabel: 'Branch Copy' | 'Customer Copy'): number => {
     const compact = isBoth;
@@ -474,31 +473,62 @@ export async function downloadGoldPledgePdf({
     const declLines = doc.splitTextToSize(declText, contentWidth - 12);
     doc.text(declLines, pageWidth / 2, afterTermsY + (compact ? 8 : 11), { align: 'center' });
 
-    // Ornament Table (padded to keep uniform card height)
-    const minRows = compact ? (hasInlinePhotos ? 3 : 5) : 7;
-    const ornamentRows: string[][] = ornaments.map((o) => {
-      const isRowBlank =
-        o.ornamentType.trim() === '' &&
-        o.pieces === 0 &&
-        o.grossWeight === 0 &&
-        o.deductions === 0 &&
-        o.remarks.trim() === '';
-      if (isRowBlank) {
-        return [' ', ' ', ' ', ' ', ' ', ' ', ' '];
-      }
-      return [
-        o.ornamentType || '—',
-        String(o.pieces),
-        o.grossWeight.toFixed(1),
-        o.deductions.toFixed(1),
-        Math.max(0, o.grossWeight - o.deductions).toFixed(1),
-        o.carat,
-        o.remarks || '',
-      ];
-    });
-    while (ornamentRows.length < minRows) {
-      ornamentRows.push([' ', ' ', ' ', ' ', ' ', ' ', ' ']);
+    // Ornament Table (padded to keep uniform card height, with merged Ornament Image column)
+    const minRows = compact ? 5 : 7;
+    const totalRows = Math.max(ornaments.length, minRows);
+    const mergedImages: string[] = [];
+    if (includePhotos) {
+      ornaments.forEach((o) => {
+        if (o.photoDataUrl) mergedImages.push(o.photoDataUrl);
+      });
+      photos.forEach((p) => {
+        if (p.dataUrl) mergedImages.push(p.dataUrl);
+      });
     }
+
+    type PdfTableCell =
+      | string
+      | {
+          content: string;
+          rowSpan?: number;
+          styles?: { valign?: 'middle' | 'top' | 'bottom'; halign?: 'center' | 'left' | 'right' };
+        };
+
+    const ornamentRows: PdfTableCell[][] = [];
+    for (let i = 0; i < totalRows; i += 1) {
+      const o = ornaments[i];
+      const isRowBlank =
+        !o ||
+        (o.ornamentType.trim() === '' &&
+          o.pieces === 0 &&
+          o.grossWeight === 0 &&
+          o.deductions === 0);
+
+      const firstSix: PdfTableCell[] = isRowBlank
+        ? [' ', ' ', ' ', ' ', ' ', ' ']
+        : [
+            o.ornamentType || '—',
+            String(o.pieces),
+            o.grossWeight.toFixed(1),
+            o.deductions.toFixed(1),
+            Math.max(0, o.grossWeight - o.deductions).toFixed(1),
+            o.carat,
+          ];
+
+      if (i === 0) {
+        firstSix.push({
+          content: ' ',
+          rowSpan: totalRows,
+          styles: { valign: 'middle', halign: 'center' },
+        });
+      } else {
+        firstSix.push(' ');
+      }
+      ornamentRows.push(firstSix);
+    }
+
+    const minMergedHeightPt = mergedImages.length > 0 ? 86 : 0; // ~1.19in so 1.1in (79.2pt) image fits comfortably
+    const perRowMinHeight = minMergedHeightPt > 0 ? Math.ceil(minMergedHeightPt / totalRows) : 0;
 
     autoTable(doc, {
       startY: afterTermsY + declH,
@@ -512,7 +542,7 @@ export async function downloadGoldPledgePdf({
           'Deductions (In Gms)',
           'Net Weight (gm)',
           'Carat age',
-          'Remarks',
+          'Ornament Image',
         ],
       ],
       body: ornamentRows,
@@ -526,6 +556,7 @@ export async function downloadGoldPledgePdf({
         lineWidth: 0.65,
         textColor: [17, 24, 39],
         halign: 'center',
+        valign: 'middle',
       },
       headStyles: {
         fillColor: [226, 236, 224],
@@ -534,65 +565,72 @@ export async function downloadGoldPledgePdf({
         halign: 'center',
       },
       columnStyles: {
-        0: { cellWidth: contentWidth * 0.24 },
-        1: { cellWidth: contentWidth * 0.1 },
+        0: { cellWidth: contentWidth * 0.22 },
+        1: { cellWidth: contentWidth * 0.09 },
         2: { cellWidth: contentWidth * 0.13 },
         3: { cellWidth: contentWidth * 0.12 },
         4: { cellWidth: contentWidth * 0.12, fontStyle: 'bold' },
         5: { cellWidth: contentWidth * 0.1 },
-        6: { cellWidth: contentWidth * 0.19 },
+        6: { cellWidth: contentWidth * 0.22 },
+      },
+      didParseCell: (data) => {
+        if (data.section === 'body' && perRowMinHeight > 0) {
+          data.cell.styles.minCellHeight = Math.max(
+            data.cell.styles.minCellHeight || 0,
+            perRowMinHeight
+          );
+        }
+      },
+      didDrawCell: (data) => {
+        if (data.section === 'body' && data.row.index === 0 && data.column.index === 6) {
+          if (mergedImages.length === 0) return;
+          if (mergedImages.length === 1) {
+            try {
+              const targetW = Math.min(data.cell.width - 4, 100.8); // 1.4in = 100.8pt
+              const targetH = Math.min(data.cell.height - 4, 79.2); // 1.1in = 79.2pt
+              const drawX = data.cell.x + (data.cell.width - targetW) / 2;
+              const drawY = data.cell.y + (data.cell.height - targetH) / 2;
+              const imgFmt = mergedImages[0].startsWith('data:image/png') ? 'PNG' : 'JPEG';
+              doc.addImage(mergedImages[0], imgFmt, drawX, drawY, targetW, targetH, undefined, 'FAST');
+            } catch {
+              // Skip invalid image
+            }
+            return;
+          }
+
+          // Multiple images inside merged cell (2x2 grid)
+          const thumbs = mergedImages.slice(0, 4);
+          const cols = 2;
+          const rows = Math.ceil(thumbs.length / 2);
+          const gap = 3;
+          const thumbW = Math.min(50.4, (data.cell.width - 8 - gap) / cols);
+          const thumbH = Math.min(39.6, (data.cell.height - 8 - gap * (rows - 1)) / rows);
+          const totalGridW = cols * thumbW + gap;
+          const totalGridH = rows * thumbH + gap * (rows - 1);
+          const startGridX = data.cell.x + (data.cell.width - totalGridW) / 2;
+          const startGridY = data.cell.y + (data.cell.height - totalGridH) / 2;
+
+          thumbs.forEach((imgSrc, idx) => {
+            const c = idx % 2;
+            const r = Math.floor(idx / 2);
+            const dx = startGridX + c * (thumbW + gap);
+            const dy = startGridY + r * (thumbH + gap);
+            try {
+              const imgFmt = imgSrc.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+              doc.addImage(imgSrc, imgFmt, dx, dy, thumbW, thumbH, undefined, 'FAST');
+            } catch {
+              // Skip invalid image
+            }
+          });
+        }
       },
     });
 
     const afterOrnamentsY =
       (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? afterTermsY + 100;
 
-    // Inline Framed Gold Ornament Photo Box inside the Card
-    let nextSectionY = afterOrnamentsY;
-    if (hasInlinePhotos) {
-      const boxPhotos = attachedPhotos.slice(0, 4);
-      const photoBoxH = compact ? 42 : 66;
-      doc.setFillColor(249, 250, 251);
-      doc.setDrawColor(31, 41, 55);
-      doc.setLineWidth(0.65);
-      doc.rect(marginX, nextSectionY, contentWidth, photoBoxH, 'FD');
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(compact ? 6.2 : 7.8);
-      doc.setTextColor(31, 41, 55);
-      doc.text(
-        `GOLD ORNAMENT PHOTO BOX (${attachedPhotos.length})`,
-        marginX + 5,
-        nextSectionY + (compact ? 8.5 : 11)
-      );
-
-      const innerPadX = 5;
-      const gap = 6;
-      const cardY = nextSectionY + (compact ? 11 : 15);
-      const cardH = photoBoxH - (compact ? 14 : 19);
-      const thumbH = cardH - 4;
-      const thumbW = Math.round(thumbH * 1.35);
-      const cardW = thumbW + 4;
-
-      boxPhotos.forEach((p, idx) => {
-        const cardX = marginX + innerPadX + idx * (cardW + gap);
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(75, 85, 99);
-        doc.setLineWidth(0.5);
-        doc.rect(cardX, cardY, cardW, cardH, 'FD');
-
-        try {
-          const imgFmt = p.dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
-          doc.addImage(p.dataUrl, imgFmt, cardX + 2, cardY + 2, thumbW, thumbH, undefined, 'FAST');
-        } catch {
-          // Skip invalid image
-        }
-      });
-
-      nextSectionY += photoBoxH;
-    }
-
     // Certification disclaimer
+    const nextSectionY = afterOrnamentsY;
     const certH = compact ? 17 : 24;
     doc.setDrawColor(31, 41, 55);
     doc.setLineWidth(0.65);

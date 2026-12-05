@@ -152,7 +152,13 @@ export default function App() {
       const raw = localStorage.getItem(STORAGE_KEY_GOLD_DRAFT);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.details) return { ...defaults, ...parsed.details };
+        if (parsed?.details) {
+          const merged = { ...defaults, ...parsed.details };
+          if (currency === 'INR' && merged.goldRate24kPerGram === 7850) {
+            merged.goldRate24kPerGram = DEFAULT_GOLD_RATE_24K.INR;
+          }
+          return merged;
+        }
       }
     } catch {
       // Ignore storage errors
@@ -277,7 +283,7 @@ export default function App() {
 
   const result = useMemo(() => calculateLoan(input), [input]);
 
-  const handleCurrencyChange = (nextCurrency: CurrencyCode) => {
+  const handleCurrencyChange = (nextCurrency: CurrencyCode, overrideGoldRate24k?: number) => {
     setCurrency(nextCurrency);
     const nextDefault = createDefaultInput(nextCurrency);
     setInput(nextDefault);
@@ -289,7 +295,9 @@ export default function App() {
     });
     setGoldDetails((prev) => ({
       ...prev,
-      goldRate24kPerGram: DEFAULT_GOLD_RATE_24K[nextCurrency],
+      goldRate24kPerGram: overrideGoldRate24k ?? DEFAULT_GOLD_RATE_24K[nextCurrency],
+      manualMaxEligibleLoan:
+        overrideGoldRate24k !== undefined ? undefined : prev.manualMaxEligibleLoan,
     }));
   };
 
@@ -440,7 +448,7 @@ export default function App() {
                 {activeTab === 'calculator' && 'Flat Interest & EMI Calculator'}
                 {activeTab === 'compare' && 'Flat vs. Reducing Offer Comparison'}
                 {activeTab === 'schedule' && 'Installment & Interest Schedule'}
-                {activeTab === 'gold' && 'Edit & Appraise'}
+                {activeTab === 'gold' && 'Gold Ornament Appraisal'}
                 {activeTab === 'saved' && 'Saved Loan Scenarios'}
               </h1>
               <p className="text-[13px] sm:text-[14px] text-[#636366] dark:text-[#8E8E93] mt-1">
@@ -451,7 +459,7 @@ export default function App() {
                 {activeTab === 'schedule' &&
                   'Inspect monthly or annual principal and interest splits and export PDF or CSV.'}
                 {activeTab === 'gold' &&
-                  'Type gold ornament and loan sanction values, submit to view the A4 One-Page sheet, and print Branch & Customer copies.'}
+                  'Appraise pledged gold ornaments, apply live IBJA rates, and generate a 1-page A4 pledge card.'}
                 {activeTab === 'saved' &&
                   'Reopen saved loan configurations or compare two quotes side by side.'}
               </p>
@@ -528,16 +536,18 @@ export default function App() {
             ornaments={goldOrnaments}
             photos={goldPhotos}
             savedPledges={savedGoldPledges}
+            onChangeCurrency={handleCurrencyChange}
             onChangeDetails={setGoldDetails}
             onChangeOrnaments={setGoldOrnaments}
             onChangePhotos={setGoldPhotos}
-            onSavePledge={() => {
+            onSavePledge={(overrideOrnaments?: GoldOrnamentItem[]) => {
+              const list = overrideOrnaments ?? goldOrnaments;
               const record: SavedGoldPledge = {
                 id: `gp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 createdAt: new Date().toISOString(),
                 currency,
                 details: { ...goldDetails },
-                ornaments: goldOrnaments.map((o) => ({ ...o })),
+                ornaments: list.map((o) => ({ ...o })),
                 photos: goldPhotos.map((p) => ({ ...p })),
               };
               setSavedGoldPledges((prev) => [record, ...prev]);

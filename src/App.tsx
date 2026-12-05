@@ -332,9 +332,9 @@ export default function App() {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: 'calculator', label: 'Calculator', mobileLabel: 'Calculator', icon: Calculator },
+    { id: 'gold', label: 'Gold Ornament', mobileLabel: 'Gold', icon: Gem },
     { id: 'compare', label: 'Compare', mobileLabel: 'Compare', icon: ArrowRightLeft },
     { id: 'schedule', label: 'Schedule', mobileLabel: 'Schedule', icon: CalendarRange },
-    { id: 'gold', label: 'Gold Ornament', mobileLabel: 'Gold', icon: Gem },
     { id: 'saved', label: 'Saved', mobileLabel: 'Saved', icon: Bookmark },
   ];
 

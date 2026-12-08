@@ -153,7 +153,11 @@ export default function App() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed?.details) {
-          const merged = { ...defaults, ...parsed.details };
+          const merged = {
+            ...defaults,
+            ...parsed.details,
+            applicationDate: defaults.applicationDate,
+          };
           if (currency === 'INR' && merged.goldRate24kPerGram === 7850) {
             merged.goldRate24kPerGram = DEFAULT_GOLD_RATE_24K.INR;
           }

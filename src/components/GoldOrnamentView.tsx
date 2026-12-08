@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   ImagePlus,
+  Lock,
   Pencil,
   Plus,
   Printer,
@@ -62,6 +63,17 @@ interface GoldOrnamentViewProps {
 }
 
 const CARAT_OPTIONS: GoldCarat[] = ['24K', '22K', '20K', '18K', '14K'];
+
+function formatApplicationDateTime(date = new Date()): string {
+  return date.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
 
 function createBlankOrnament(): GoldOrnamentItem {
   return {
@@ -218,6 +230,26 @@ export function GoldOrnamentView({
     };
   }, []);
 
+  const detailsRef = useRef(details);
+  detailsRef.current = details;
+  const onChangeDetailsRef = useRef(onChangeDetails);
+  onChangeDetailsRef.current = onChangeDetails;
+
+  useEffect(() => {
+    const syncDateTime = () => {
+      const nowFormatted = formatApplicationDateTime();
+      if (detailsRef.current.applicationDate !== nowFormatted) {
+        onChangeDetailsRef.current({
+          ...detailsRef.current,
+          applicationDate: nowFormatted,
+        });
+      }
+    };
+    syncDateTime();
+    const timer = window.setInterval(syncDateTime, 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const handleSyncIbjaRate = async () => {
     setIbjaSyncing(true);
     const wasInr = currency === 'INR';
@@ -262,6 +294,19 @@ export function GoldOrnamentView({
     if (draftHasData) return [draft];
     return ornaments;
   }, [filledOrnaments, draftHasData, draft, ornaments]);
+
+  const a4PreviewOrnaments = useMemo(() => {
+    if (draftHasData) {
+      if (editingId) {
+        const mapped = ornaments
+          .map((o) => (o.id === editingId ? draft : o))
+          .filter(isOrnamentFilled);
+        return mapped.length > 0 ? mapped : [draft];
+      }
+      return [...filledOrnaments, draft];
+    }
+    return effectiveSummaryItems;
+  }, [draftHasData, editingId, ornaments, draft, filledOrnaments, effectiveSummaryItems]);
 
   const summary = useMemo(
     () =>
@@ -423,10 +468,12 @@ export function GoldOrnamentView({
     photos.length + ornaments.filter((o) => Boolean(o.photoDataUrl)).length;
 
   const handleDownloadPdf = async (autoPrint = false) => {
+    const committed = isOrnamentFilled(draft) ? handleCommitDraft() : undefined;
+    const exportOrnaments = committed ?? a4PreviewOrnaments;
     await downloadGoldPledgePdf({
       currency,
       details,
-      ornaments,
+      ornaments: exportOrnaments,
       photos,
       summary,
       copyMode,
@@ -437,6 +484,9 @@ export function GoldOrnamentView({
 
   const handlePrintA4 = () => {
     setPrintFallbackNotice(false);
+    if (isOrnamentFilled(draft)) {
+      handleCommitDraft();
+    }
     const runPrint = () => {
       let didOpenPrint = false;
       const onBeforePrint = () => {
@@ -601,7 +651,7 @@ export function GoldOrnamentView({
         <PledgeCardSheet
           currency={currency}
           details={details}
-          ornaments={ornaments}
+          ornaments={a4PreviewOrnaments}
           photos={photos}
           copyMode={copyMode}
           includePhotos={includePhotosInCard}
@@ -1276,7 +1326,7 @@ export function GoldOrnamentView({
                   Loan Sanction Letter &amp; Pledge Details
                 </h2>
                 <p className="text-[12px] text-[#636366] dark:text-[#8E8E93]">
-                  Borrower, account, rate, fees, and clauses printed on the A4 Pledge Card.
+                  Edit Borrower Name &amp; Loan Account Number · Date &amp; Time auto-updates · Fixed sanction terms are locked.
                 </p>
               </div>
               {showSanctionFields ? (
@@ -1290,68 +1340,18 @@ export function GoldOrnamentView({
               <div className="px-4 sm:px-5 pb-5 pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-5">
                 {/* Group 1: Institution & Borrower */}
                 <div className="space-y-3">
-                  <p className="text-[12.5px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7]">
-                    Institution &amp; Borrower
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12.5px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      Institution &amp; Borrower
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#636366] dark:text-[#8E8E93]">
+                      <Lock className="w-3 h-3" />
+                      Only Borrower &amp; Account No. editable
+                    </span>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        Lender / Institution Name
-                      </label>
-                      <input
-                        type="text"
-                        value={details.lenderName}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, lenderName: e.target.value })
-                        }
-                        placeholder="Nofino Rural Finance Private Limited"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        CIN / TIN Header Line
-                      </label>
-                      <input
-                        type="text"
-                        value={details.cinTin}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, cinTin: e.target.value })
-                        }
-                        placeholder="CIN - U64990AS2023PTC025316 | TIN No. - SHLN04275F"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        Branch
-                      </label>
-                      <input
-                        type="text"
-                        value={details.branch}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, branch: e.target.value })
-                        }
-                        placeholder="e.g. Mandia"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        Nature of Facility
-                      </label>
-                      <input
-                        type="text"
-                        value={details.facilityNature}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, facilityNature: e.target.value })
-                        }
-                        placeholder="Gold Loan"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                      <label className="block text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] mb-1">
                         Name of Borrower
                       </label>
                       <input
@@ -1361,11 +1361,11 @@ export function GoldOrnamentView({
                           onChangeDetails({ ...details, borrowerName: e.target.value })
                         }
                         placeholder="Borrower full name"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white dark:bg-[#2C2C2E] border border-[#007AFF]/45 dark:border-[#0A84FF]/45 text-[13px] font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                      <label className="block text-[12px] font-semibold text-[#007AFF] dark:text-[#0A84FF] mb-1">
                         Loan Account Number
                       </label>
                       <input
@@ -1375,20 +1375,77 @@ export function GoldOrnamentView({
                           onChangeDetails({ ...details, accountNumber: e.target.value })
                         }
                         placeholder="e.g. 233"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-mono tabular-nums text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-white dark:bg-[#2C2C2E] border border-[#007AFF]/45 dark:border-[#0A84FF]/45 text-[13px] font-mono font-semibold tabular-nums text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2]">
+                          Application Date &amp; Time
+                        </label>
+                        <span className="text-[10.5px] font-medium text-[#248A3D] dark:text-[#30D158]">
+                          Auto Live
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={details.applicationDate}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-mono tabular-nums text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                       />
                     </div>
                     <div>
                       <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        Application Date &amp; Time
+                        Branch
                       </label>
                       <input
                         type="text"
-                        value={details.applicationDate}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, applicationDate: e.target.value })
-                        }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-mono tabular-nums text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={details.branch}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                        Lender / Institution Name
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={details.lenderName}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                        CIN / TIN Header Line
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={details.cinTin}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                        Nature of Facility
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={details.facilityNature}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1397,49 +1454,57 @@ export function GoldOrnamentView({
                       </label>
                       <input
                         type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
                         value={details.loanPurpose}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, loanPurpose: e.target.value })
-                        }
-                        placeholder="Personal"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Group 2: Sanctioned Terms & Charges */}
+                {/* Group 2: Sanctioned Terms & Charges (Read-Only) */}
                 <div className="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
-                  <p className="text-[12.5px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7]">
-                    Sanctioned Terms &amp; Charges
-                  </p>
-                  <SegmentedControl
-                    ariaLabel="Gold loan repayment method"
-                    value={details.repaymentMethod}
-                    onChange={(repaymentMethod) =>
-                      onChangeDetails({ ...details, repaymentMethod })
-                    }
-                    options={[
-                      { value: 'flat', label: 'Flat Interest System' },
-                      { value: 'reducing', label: 'Reducing Balance' },
-                    ]}
-                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12.5px] font-bold text-[#1C1C1E] dark:text-[#F5F5F7]">
+                      Sanctioned Terms &amp; Charges
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#636366] dark:text-[#8E8E93]">
+                      <Lock className="w-3 h-3" />
+                      Locked
+                    </span>
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                        Repayment Method
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={
+                          details.repaymentMethod === 'flat'
+                            ? 'Flat Interest System'
+                            : 'Reducing Balance'
+                        }
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
                         Sanctioned Loan Amount ({cfg.symbol})
                       </label>
-                      <DecimalInput
-                        ariaLabel="Sanctioned Loan Amount"
-                        value={details.loanAmount}
-                        onChange={(v) =>
-                          onChangeDetails({
-                            ...details,
-                            loanAmount: v,
-                          })
-                        }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[14px] font-mono tabular-nums font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                      <input
+                        type="text"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={formatCurrency(details.loanAmount, currency)}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[14px] font-mono tabular-nums font-semibold text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -1448,35 +1513,25 @@ export function GoldOrnamentView({
                           Tenure (Mo)
                         </label>
                         <input
-                          type="number"
-                          min={1}
-                          max={120}
-                          step={1}
-                          value={details.tenureMonths}
-                          onChange={(e) => {
-                            const v = parseInt(e.target.value, 10);
-                            onChangeDetails({
-                              ...details,
-                              tenureMonths: Number.isNaN(v) ? 1 : Math.max(1, Math.min(120, v)),
-                            });
-                          }}
-                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[14px] font-mono tabular-nums font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                          type="text"
+                          readOnly
+                          aria-readonly="true"
+                          tabIndex={-1}
+                          value={`${details.tenureMonths} months`}
+                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13.5px] font-mono tabular-nums font-semibold text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                         />
                       </div>
                       <div>
                         <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
                           Rate (% p.a.)
                         </label>
-                        <DecimalInput
-                          ariaLabel="Interest Rate"
-                          value={details.interestRate}
-                          onChange={(v) =>
-                            onChangeDetails({
-                              ...details,
-                              interestRate: v,
-                            })
-                          }
-                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[14px] font-mono tabular-nums font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                        <input
+                          type="text"
+                          readOnly
+                          aria-readonly="true"
+                          tabIndex={-1}
+                          value={`${details.interestRate}%`}
+                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13.5px] font-mono tabular-nums font-semibold text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1485,46 +1540,42 @@ export function GoldOrnamentView({
                       <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
                         Processing Fees ({cfg.symbol})
                       </label>
-                      <DecimalInput
-                        ariaLabel="Processing Fees"
-                        value={details.processingFee}
-                        onChange={(v) =>
-                          onChangeDetails({
-                            ...details,
-                            processingFee: v,
-                          })
-                        }
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[14px] font-mono tabular-nums font-semibold text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        Penal Charges
-                      </label>
                       <input
                         type="text"
-                        value={details.penalCharges}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, penalCharges: e.target.value })
-                        }
-                        placeholder="e.g. 1% per day on overdue"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
+                        readOnly
+                        aria-readonly="true"
+                        tabIndex={-1}
+                        value={formatCurrency(details.processingFee, currency)}
+                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[14px] font-mono tabular-nums font-semibold text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
                       />
                     </div>
-
-                    <div className="sm:col-span-2">
-                      <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
-                        Foreclosure Charges
-                      </label>
-                      <input
-                        type="text"
-                        value={details.foreclosureTerms}
-                        onChange={(e) =>
-                          onChangeDetails({ ...details, foreclosureTerms: e.target.value })
-                        }
-                        placeholder="e.g. If closed before 90 days, 1.5% of outstanding + GST"
-                        className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7] dark:bg-[#2C2C2E] border border-black/[0.06] dark:border-white/[0.08] text-[13px] font-medium text-[#1C1C1E] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#007AFF]"
-                      />
+                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                          Penal Charges
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          aria-readonly="true"
+                          tabIndex={-1}
+                          value={details.penalCharges}
+                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[12px] font-medium text-[#636366] dark:text-[#AEAEB2] mb-1">
+                          Foreclosure Charges
+                        </label>
+                        <input
+                          type="text"
+                          readOnly
+                          aria-readonly="true"
+                          tabIndex={-1}
+                          value={details.foreclosureTerms}
+                          className="w-full min-h-[40px] px-3 rounded-[10px] bg-[#F2F2F7]/85 dark:bg-[#2C2C2E]/45 border border-black/[0.05] dark:border-white/[0.06] text-[13px] font-medium text-[#636366] dark:text-[#AEAEB2] cursor-default focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

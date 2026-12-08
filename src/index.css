@@ -104,7 +104,9 @@ input[type="range"].ios-slider::-moz-range-thumb {
 
 @media print {
   html,
+  html.dark,
   body,
+  html.dark body,
   #root,
   .print-shell,
   .print-main {
@@ -134,10 +136,13 @@ input[type="range"].ios-slider::-moz-range-thumb {
   }
 
   .a4-print-root {
-    display: block !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    width: 200mm !important;
+    max-width: 200mm !important;
+    min-height: 287mm !important;
+    margin: 0 auto !important;
     padding: 0 !important;
     box-shadow: none !important;
     border: none !important;

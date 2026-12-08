@@ -35,7 +35,7 @@ function SinglePledgeCard({
   compact: boolean;
   includePhotos: boolean;
 }) {
-  const minRows = compact ? 5 : 7;
+  const minRows = compact ? 5 : 8;
   const emptyRowCount = Math.max(0, minRows - ornaments.length);
   const totalBodyRows = ornaments.length + emptyRowCount;
 
@@ -54,32 +54,32 @@ function SinglePledgeCard({
       ? 'Monthly Basis on Flat Interest System (Non Reducing).'
       : 'Monthly Basis on Reducing Balance System.';
 
-  const cellPad = compact ? 'px-1.5 py-[2px]' : 'px-2 py-[4px]';
-  const textSize = compact ? 'text-[9.5px] leading-[1.22]' : 'text-[11px] leading-[1.3]';
-  const ornamentRowHeight = compact ? 'h-[16px]' : 'h-[22px]';
+  const cellPad = compact ? 'px-2 py-[3px]' : 'px-3 py-[8px]';
+  const textSize = compact ? 'text-[9.5px] leading-[1.24]' : 'text-[12px] leading-[1.4]';
+  const ornamentRowHeight = compact ? 'h-[19px]' : 'h-[34px]';
 
   return (
-    <div className="pledge-card-copy bg-white text-black border border-[#1f2937] font-serif select-text">
+    <div className="pledge-card-copy bg-white text-black border border-[#1f2937] font-serif select-text flex-1 flex flex-col">
       {/* Top Brand Header Box */}
-      <div className="grid grid-cols-12 border-b border-[#1f2937] items-stretch">
+      <div className="grid grid-cols-12 border-b border-[#1f2937] items-stretch shrink-0">
         <div className="col-span-3 border-r border-[#1f2937] p-1.5 flex items-center justify-center bg-white">
           <img
             src="/assets/aistudio/FINA_LOGO_WITH_NAME_8d5d29e7.png"
             alt="Nofino Rural Finance Logo"
-            className={`${compact ? 'max-h-[34px]' : 'max-h-[46px]'} w-auto object-contain`}
+            className={`${compact ? 'max-h-[38px]' : 'max-h-[68px]'} w-auto object-contain`}
           />
         </div>
-        <div className="col-span-9 px-3 py-1 flex flex-col items-center justify-center text-center">
+        <div className="col-span-9 px-3 py-1.5 flex flex-col items-center justify-center text-center">
           <div
             className={`font-sans font-bold tracking-tight text-[#236AB3] ${
-              compact ? 'text-[15px] leading-tight' : 'text-[20px] leading-tight'
+              compact ? 'text-[15.5px] leading-tight' : 'text-[23px] leading-tight'
             }`}
           >
             {details.lenderName.trim() || 'Nofino Rural Finance Private Limited'}
           </div>
           <div
             className={`font-sans font-medium text-[#111827] ${
-              compact ? 'text-[9px] mt-0.5' : 'text-[10.5px] mt-0.5'
+              compact ? 'text-[9px] mt-0.5' : 'text-[12px] mt-1'
             }`}
           >
             {details.cinTin.trim() || 'CIN - U64990AS2023PTC025316 | TIN No. - SHLN04275F'}
@@ -89,8 +89,8 @@ function SinglePledgeCard({
 
       {/* Olive Green Sanction Banner */}
       <div
-        className={`bg-[#678E47] text-white border-b border-[#1f2937] flex items-center justify-between px-2.5 ${
-          compact ? 'py-[2.5px] text-[10px]' : 'py-[4px] text-[11.5px]'
+        className={`bg-[#678E47] text-white border-b border-[#1f2937] flex items-center justify-between px-2.5 shrink-0 ${
+          compact ? 'py-[3px] text-[10px]' : 'py-[7px] text-[13px]'
         }`}
       >
         <span className="font-bold tracking-wide uppercase">
@@ -100,7 +100,7 @@ function SinglePledgeCard({
       </div>
 
       {/* Loan Sanction Details Grid */}
-      <table className={`w-full border-collapse table-fixed ${textSize}`}>
+      <table className={`w-full border-collapse table-fixed shrink-0 ${textSize}`}>
         <colgroup>
           <col className="w-[21%]" />
           <col className="w-[27%]" />
@@ -202,8 +202,8 @@ function SinglePledgeCard({
 
       {/* Declaration Paragraph */}
       <div
-        className={`px-3 text-center border-b border-[#1f2937] ${
-          compact ? 'py-1 text-[8.5px] leading-[1.2]' : 'py-1.5 text-[10px] leading-[1.3]'
+        className={`px-3 text-center border-b border-[#1f2937] shrink-0 ${
+          compact ? 'py-1.5 text-[8.8px] leading-[1.24]' : 'py-2.5 text-[11px] leading-[1.4]'
         }`}
       >
         Please take delivery of the mentioned gold ornaments/jewels and hold the same as security for
@@ -213,7 +213,7 @@ function SinglePledgeCard({
       </div>
 
       {/* Ornament Details & Appraiser Table */}
-      <table className={`w-full border-collapse table-fixed ${textSize}`}>
+      <table className={`w-full border-collapse table-fixed shrink-0 ${textSize}`}>
         <colgroup>
           <col className="w-[22%]" />
           <col className="w-[9%]" />
@@ -267,7 +267,7 @@ function SinglePledgeCard({
                     rowSpan={totalBodyRows}
                     className="p-1 border-b border-[#1f2937] text-center align-middle bg-white"
                   >
-                    <div className="flex flex-wrap items-center justify-center gap-1 min-h-[1.15in]">
+                    <div className="flex flex-wrap items-center justify-center gap-1 min-h-[1.12in]">
                       {mergedImages.length === 1 && (
                         <img
                           src={mergedImages[0]}
@@ -308,8 +308,8 @@ function SinglePledgeCard({
 
       {/* Certification Disclaimer */}
       <div
-        className={`px-2.5 border-b border-[#1f2937] ${
-          compact ? 'py-1 text-[8px] leading-[1.2]' : 'py-1.5 text-[9.5px] leading-[1.3]'
+        className={`px-2.5 border-b border-[#1f2937] shrink-0 ${
+          compact ? 'py-1.5 text-[8.3px] leading-[1.24]' : 'py-2.5 text-[10.5px] leading-[1.4]'
         }`}
       >
         This is to certify that all the relevant regulations, terms and conditions and the risks
@@ -318,15 +318,15 @@ function SinglePledgeCard({
         understood the same.
       </div>
 
-      {/* Signature Row */}
-      <div className={`grid grid-cols-2 ${compact ? 'h-[36px]' : 'h-[52px]'}`}>
-        <div className="border-r border-[#1f2937] px-3 pb-1 flex flex-col justify-end items-center">
-          <span className={`font-sans text-[#4B5563] ${compact ? 'text-[8.5px]' : 'text-[10px]'}`}>
+      {/* Signature Row (Stretches cleanly to fill remaining A4 height) */}
+      <div className={`grid grid-cols-2 flex-1 ${compact ? 'min-h-[38px]' : 'min-h-[84px]'}`}>
+        <div className="border-r border-[#1f2937] px-3 pb-2 flex flex-col justify-end items-center">
+          <span className={`font-sans text-[#4B5563] ${compact ? 'text-[9px]' : 'text-[11px]'}`}>
             Official Signature (Authorized Signatory)
           </span>
         </div>
-        <div className="px-3 pb-1 flex flex-col justify-end items-center">
-          <span className={`font-sans text-[#4B5563] ${compact ? 'text-[8.5px]' : 'text-[10px]'}`}>
+        <div className="px-3 pb-2 flex flex-col justify-end items-center">
+          <span className={`font-sans text-[#4B5563] ${compact ? 'text-[9px]' : 'text-[11px]'}`}>
             Signature of Applicant
           </span>
         </div>
@@ -347,7 +347,7 @@ export function PledgeCardSheet({
 
   return (
     <div className="overflow-x-auto print:overflow-visible pb-2 print:pb-0">
-      <div className="a4-print-root bg-white text-black mx-auto w-full min-w-[640px] sm:min-w-0 max-w-[210mm] p-3 sm:p-5 print:p-0 rounded-xl print:rounded-none border border-[#1f2937]/20 print:border-none shadow-md print:shadow-none">
+      <div className="a4-print-root bg-white text-black mx-auto w-full min-w-[660px] sm:min-w-0 max-w-[210mm] min-h-[297mm] p-[5mm] sm:p-[6mm] print:p-0 rounded-xl print:rounded-none border border-[#1f2937]/20 print:border-none shadow-md print:shadow-none flex flex-col justify-between">
       {(copyMode === 'both' || copyMode === 'branch') && (
         <SinglePledgeCard
           copyLabel="Branch Copy"
@@ -361,7 +361,7 @@ export function PledgeCardSheet({
       )}
 
       {isBoth && (
-        <div className="my-2.5 flex items-center gap-2 text-[9px] font-sans text-[#6B7280] select-none">
+        <div className="my-[3mm] flex items-center gap-2 text-[9px] font-sans text-[#6B7280] select-none shrink-0">
           <div className="flex-1 border-t border-dashed border-[#9CA3AF]" />
           <span className="uppercase tracking-wider">Cut Here · Branch Copy / Customer Copy</span>
           <div className="flex-1 border-t border-dashed border-[#9CA3AF]" />

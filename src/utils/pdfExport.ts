@@ -312,11 +312,15 @@ export async function downloadGoldPledgePdf({
 
   const isBoth = copyMode === 'both';
 
-  const drawCopyCard = (startY: number, copyLabel: 'Branch Copy' | 'Customer Copy'): number => {
+  const drawCopyCard = (
+    startY: number,
+    copyLabel: 'Branch Copy' | 'Customer Copy',
+    targetEndY?: number
+  ): number => {
     const compact = isBoth;
-    const headerH = compact ? 38 : 54;
-    const bannerH = compact ? 14 : 20;
-    const logoBoxW = 126;
+    const headerH = compact ? 42 : 64;
+    const bannerH = compact ? 16 : 22;
+    const logoBoxW = compact ? 126 : 140;
 
     // Outer top header box
     doc.setDrawColor(31, 41, 55);
@@ -345,22 +349,22 @@ export async function downloadGoldPledgePdf({
     // Company Title & CIN/TIN
     const rightCenterX = marginX + logoBoxW + (contentWidth - logoBoxW) / 2;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(compact ? 12 : 16);
+    doc.setFontSize(compact ? 12.5 : 16);
     doc.setTextColor(35, 106, 179);
     doc.text(
       details.lenderName.trim() || 'Nofino Rural Finance Private Limited',
       rightCenterX,
-      startY + (compact ? 16 : 24),
+      startY + (compact ? 18 : 25),
       { align: 'center' }
     );
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(compact ? 7.2 : 9);
+    doc.setFontSize(compact ? 7.4 : 9);
     doc.setTextColor(17, 24, 39);
     doc.text(
       details.cinTin.trim() || 'CIN - U64990AS2023PTC025316 | TIN No. - SHLN04275F',
       rightCenterX,
-      startY + (compact ? 30 : 42),
+      startY + (compact ? 33 : 43),
       { align: 'center' }
     );
 
@@ -369,10 +373,10 @@ export async function downloadGoldPledgePdf({
     doc.setFillColor(103, 142, 71);
     doc.rect(marginX, bannerY, contentWidth, bannerH, 'FD');
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(compact ? 7.8 : 9.5);
+    doc.setFontSize(compact ? 8 : 9.5);
     doc.setTextColor(255, 255, 255);
-    doc.text('LOAN SANCTION LETTER CUM PLEDGE CARD', marginX + 6, bannerY + (compact ? 10 : 13.5));
-    doc.text(`(${copyLabel} )`, pageWidth - marginX - 6, bannerY + (compact ? 10 : 13.5), {
+    doc.text('LOAN SANCTION LETTER CUM PLEDGE CARD', marginX + 6, bannerY + (compact ? 11 : 13.5));
+    doc.text(`(${copyLabel} )`, pageWidth - marginX - 6, bannerY + (compact ? 11 : 13.5), {
       align: 'right',
     });
 
@@ -382,10 +386,10 @@ export async function downloadGoldPledgePdf({
         : 'Monthly Basis on Reducing Balance System.';
 
     // Loan Terms Table
-    const cellFont = compact ? 6.8 : 8.5;
+    const cellFont = compact ? 7.2 : 9.4;
     const cellPad = compact
-      ? { top: 1.8, right: 3.5, bottom: 1.8, left: 3.5 }
-      : { top: 3.5, right: 5, bottom: 3.5, left: 5 };
+      ? { top: 2.3, right: 4, bottom: 2.3, left: 4 }
+      : { top: 6.5, right: 6, bottom: 6.5, left: 6 };
 
     autoTable(doc, {
       startY: bannerY + bannerH,
@@ -461,20 +465,20 @@ export async function downloadGoldPledgePdf({
       (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? startY + 140;
 
     // Declaration box
-    const declH = compact ? 20 : 28;
+    const declH = compact ? 20 : 34;
     doc.setDrawColor(31, 41, 55);
     doc.setLineWidth(0.65);
     doc.rect(marginX, afterTermsY, contentWidth, declH);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(compact ? 6.3 : 8);
+    doc.setFontSize(compact ? 6.3 : 8.5);
     doc.setTextColor(17, 24, 39);
     const declText =
       'Please take delivery of the mentioned gold ornaments/jewels and hold the same as security for the loan/secured overdraft granted to me/us. I/We certify that the gold ornaments/jewels are my/our sole property free from all encumbrances. Ornament Details & Appraiser Certificate';
     const declLines = doc.splitTextToSize(declText, contentWidth - 12);
-    doc.text(declLines, pageWidth / 2, afterTermsY + (compact ? 8 : 11), { align: 'center' });
+    doc.text(declLines, pageWidth / 2, afterTermsY + (compact ? 8 : 13), { align: 'center' });
 
     // Ornament Table (padded to keep uniform card height, with merged Ornament Image column)
-    const minRows = compact ? 5 : 7;
+    const minRows = compact ? 5 : 8;
     const totalRows = Math.max(ornaments.length, minRows);
     const mergedImages: string[] = [];
     if (includePhotos) {
@@ -548,10 +552,10 @@ export async function downloadGoldPledgePdf({
       body: ornamentRows,
       styles: {
         font: 'helvetica',
-        fontSize: compact ? 6.6 : 8.2,
+        fontSize: compact ? 6.6 : 8.8,
         cellPadding: compact
           ? { top: 1.6, right: 3, bottom: 1.6, left: 3 }
-          : { top: 3.5, right: 4, bottom: 3.5, left: 4 },
+          : { top: 6, right: 4.5, bottom: 6, left: 4.5 },
         lineColor: [31, 41, 55],
         lineWidth: 0.65,
         textColor: [17, 24, 39],
@@ -631,30 +635,34 @@ export async function downloadGoldPledgePdf({
 
     // Certification disclaimer
     const nextSectionY = afterOrnamentsY;
-    const certH = compact ? 17 : 24;
+    const certH = compact ? 20 : 34;
     doc.setDrawColor(31, 41, 55);
     doc.setLineWidth(0.65);
     doc.rect(marginX, nextSectionY, contentWidth, certH);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(compact ? 6.2 : 7.6);
+    doc.setFontSize(compact ? 6.5 : 8.5);
     doc.setTextColor(17, 24, 39);
     const certText =
       'This is to certify that all the relevant regulations, terms and conditions and the risks involved in operation of the saving Bank/term deposit/loan account has been explained to borrower and he/she has agreed to opening an Account with Bank after having fully understood the same.';
     const certLines = doc.splitTextToSize(certText, contentWidth - 10);
-    doc.text(certLines, marginX + 5, nextSectionY + (compact ? 7 : 9.5));
+    doc.text(certLines, marginX + 5, nextSectionY + (compact ? 8 : 13));
 
-    // Signature boxes
+    // Signature boxes (stretch cleanly to targetEndY when space permits so full A4 page is filled)
     const sigY = nextSectionY + certH;
-    const sigH = compact ? 24 : 42;
+    const minSigH = compact ? 28 : 64;
+    const maxSigH = compact ? 96 : 220;
+    const sigH = targetEndY
+      ? Math.max(minSigH, Math.min(maxSigH, targetEndY - sigY))
+      : minSigH;
     doc.rect(marginX, sigY, contentWidth, sigH);
     doc.line(marginX + contentWidth / 2, sigY, marginX + contentWidth / 2, sigY + sigH);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(compact ? 6.8 : 8.5);
+    doc.setFontSize(compact ? 7.2 : 9);
     doc.setTextColor(75, 85, 99);
-    doc.text('Official Signature (Authorized Signatory)', marginX + contentWidth / 4, sigY + sigH - 5, {
+    doc.text('Official Signature (Authorized Signatory)', marginX + contentWidth / 4, sigY + sigH - 6, {
       align: 'center',
     });
-    doc.text('Signature of Applicant', marginX + (contentWidth * 3) / 4, sigY + sigH - 5, {
+    doc.text('Signature of Applicant', marginX + (contentWidth * 3) / 4, sigY + sigH - 6, {
       align: 'center',
     });
 
@@ -662,22 +670,23 @@ export async function downloadGoldPledgePdf({
   };
 
   if (copyMode === 'both') {
-    const endFirstY = drawCopyCard(18, 'Branch Copy');
-    const cutY = Math.max(endFirstY + 12, pageHeight / 2 - 2);
+    const midY = pageHeight / 2;
+    const endFirstY = drawCopyCard(16, 'Branch Copy', midY - 12);
+    const cutY = Math.max(endFirstY + 12, midY);
     doc.setDrawColor(156, 163, 175);
     doc.setLineDashPattern([4, 3], 0);
     doc.line(marginX, cutY, pageWidth - marginX, cutY);
     doc.setLineDashPattern([], 0);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7);
+    doc.setFontSize(7.2);
     doc.setTextColor(107, 114, 128);
-    doc.text('Cut Here · Branch Copy / Customer Copy', pageWidth / 2, cutY - 3, { align: 'center' });
+    doc.text('Cut Here · Branch Copy / Customer Copy', pageWidth / 2, cutY - 3.5, { align: 'center' });
 
-    drawCopyCard(cutY + 10, 'Customer Copy');
+    drawCopyCard(cutY + 10, 'Customer Copy', pageHeight - 16);
   } else if (copyMode === 'branch') {
-    drawCopyCard(24, 'Branch Copy');
+    drawCopyCard(22, 'Branch Copy', pageHeight - 24);
   } else {
-    drawCopyCard(24, 'Customer Copy');
+    drawCopyCard(22, 'Customer Copy', pageHeight - 24);
   }
 
   // Additional overflow photos (only if more than 4 photos were attached)

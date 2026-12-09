@@ -279,8 +279,8 @@ export function computeGoldValuation(
  */
 export function compressGoldImage(
   file: File,
-  maxDimension = 900,
-  quality = 0.82
+  maxDimension = 1400,
+  quality = 0.92
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -309,6 +309,8 @@ export function compressGoldImage(
           return;
         }
 
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#FFFFFF';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);

@@ -35,9 +35,31 @@ function SinglePledgeCard({
   compact: boolean;
   includePhotos: boolean;
 }) {
-  const minRows = compact ? 5 : 8;
-  const emptyRowCount = Math.max(0, minRows - ornaments.length);
-  const totalBodyRows = ornaments.length + emptyRowCount;
+  const minRows = compact ? 4 : 7;
+  const totalItemRows = Math.max(ornaments.length, minRows);
+  const emptyRowCount = Math.max(0, totalItemRows - ornaments.length);
+  const totalImageRowSpan = totalItemRows + 1;
+
+  const { hasFilledOrnament, totalPieces, totalGrossWeight, totalNetWeight } = ornaments.reduce(
+    (acc, item) => {
+      const isBlank =
+        item.ornamentType.trim() === '' &&
+        item.pieces === 0 &&
+        item.grossWeight === 0 &&
+        item.deductions === 0;
+      if (isBlank) return acc;
+      const pieces = Math.max(0, Math.round(item.pieces));
+      const gross = Math.max(0, item.grossWeight);
+      const ded = Math.max(0, Math.min(gross, item.deductions));
+      return {
+        hasFilledOrnament: true,
+        totalPieces: acc.totalPieces + pieces,
+        totalGrossWeight: acc.totalGrossWeight + gross,
+        totalNetWeight: acc.totalNetWeight + Math.max(0, gross - ded),
+      };
+    },
+    { hasFilledOrnament: false, totalPieces: 0, totalGrossWeight: 0, totalNetWeight: 0 }
+  );
 
   const mergedImages: string[] = [];
   if (includePhotos) {
@@ -62,11 +84,11 @@ function SinglePledgeCard({
     <div className="pledge-card-copy bg-white text-black border border-[#1f2937] font-serif select-text flex-1 flex flex-col">
       {/* Top Brand Header Box */}
       <div className="grid grid-cols-12 border-b border-[#1f2937] items-stretch shrink-0">
-        <div className="col-span-3 border-r border-[#1f2937] p-1.5 flex items-center justify-center bg-white">
+        <div className="col-span-3 border-r border-[#1f2937] px-1.5 py-1 flex items-center justify-center bg-white">
           <img
             src="/assets/aistudio/FINA_LOGO_WITH_NAME_8d5d29e7.png"
             alt="Nofino Rural Finance Logo"
-            className={`${compact ? 'max-h-[38px]' : 'max-h-[68px]'} w-auto object-contain`}
+            className={`${compact ? 'max-h-[46px]' : 'max-h-[70px]'} w-auto max-w-full object-contain block`}
           />
         </div>
         <div className="col-span-9 px-3 py-1.5 flex flex-col items-center justify-center text-center">
@@ -264,28 +286,29 @@ function SinglePledgeCard({
                 </td>
                 {idx === 0 && (
                   <td
-                    rowSpan={totalBodyRows}
-                    className="p-1 border-b border-[#1f2937] text-center align-middle bg-white"
+                    rowSpan={totalImageRowSpan}
+                    className="p-1.5 border-b border-[#1f2937] text-center align-middle bg-white overflow-hidden"
                   >
-                    <div className="flex flex-wrap items-center justify-center gap-1 min-h-[1.12in]">
+                    <div className="w-full h-full flex items-center justify-center min-h-[1.12in]">
                       {mergedImages.length === 1 && (
                         <img
                           src={mergedImages[0]}
                           alt="Gold Ornament"
-                          style={{ width: '1.4in', height: '1.1in' }}
-                          className="object-cover rounded-[2px] border border-[#4B5563]/70 bg-white block"
+                          className="w-[1.35in] max-w-full h-[1.08in] object-contain bg-white block mx-auto my-auto"
                         />
                       )}
-                      {mergedImages.length > 1 &&
-                        mergedImages.slice(0, 4).map((src, imgIdx) => (
-                          <img
-                            key={imgIdx}
-                            src={src}
-                            alt={`Gold Ornament ${imgIdx + 1}`}
-                            style={{ width: '0.7in', height: '0.55in' }}
-                            className="object-cover rounded-[2px] border border-[#4B5563]/70 bg-white block"
-                          />
-                        ))}
+                      {mergedImages.length > 1 && (
+                        <div className="grid grid-cols-2 place-items-center gap-1 w-full max-w-[1.4in] mx-auto my-auto">
+                          {mergedImages.slice(0, 4).map((src, imgIdx) => (
+                            <img
+                              key={imgIdx}
+                              src={src}
+                              alt={`Gold Ornament ${imgIdx + 1}`}
+                              className="w-full h-[0.52in] object-contain bg-white block"
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </td>
                 )}
@@ -301,8 +324,51 @@ function SinglePledgeCard({
               <td className="border-r border-[#1f2937]">&nbsp;</td>
               <td className="border-r border-[#1f2937]">&nbsp;</td>
               <td className="border-r border-[#1f2937]">&nbsp;</td>
+              {ornaments.length === 0 && idx === 0 && (
+                <td
+                  rowSpan={totalImageRowSpan}
+                  className="p-1.5 border-b border-[#1f2937] text-center align-middle bg-white overflow-hidden"
+                >
+                  <div className="w-full h-full flex items-center justify-center min-h-[1.12in]">
+                    {mergedImages.length === 1 && (
+                      <img
+                        src={mergedImages[0]}
+                        alt="Gold Ornament"
+                        className="w-[1.35in] max-w-full h-[1.08in] object-contain bg-white block mx-auto my-auto"
+                      />
+                    )}
+                    {mergedImages.length > 1 && (
+                      <div className="grid grid-cols-2 place-items-center gap-1 w-full max-w-[1.4in] mx-auto my-auto">
+                        {mergedImages.slice(0, 4).map((src, imgIdx) => (
+                          <img
+                            key={imgIdx}
+                            src={src}
+                            alt={`Gold Ornament ${imgIdx + 1}`}
+                            className="w-full h-[0.52in] object-contain bg-white block"
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </td>
+              )}
             </tr>
           ))}
+
+          <tr className={`bg-[#CFE2C8] border-b border-[#1f2937] font-bold ${ornamentRowHeight}`}>
+            <td className={`${cellPad} border-r border-[#1f2937] text-center`}>Total</td>
+            <td className={`${cellPad} border-r border-[#1f2937] text-center font-sans tabular-nums`}>
+              {hasFilledOrnament ? totalPieces : '0'}
+            </td>
+            <td className={`${cellPad} border-r border-[#1f2937] text-center font-sans tabular-nums`}>
+              {hasFilledOrnament ? totalGrossWeight.toFixed(1) : '0.0'}
+            </td>
+            <td className={`${cellPad} border-r border-[#1f2937] text-center`}>{'\u00A0'}</td>
+            <td className={`${cellPad} border-r border-[#1f2937] text-center font-sans tabular-nums`}>
+              {hasFilledOrnament ? totalNetWeight.toFixed(1) : '0.0'}
+            </td>
+            <td className={`${cellPad} border-r border-[#1f2937] text-center`}>{'\u00A0'}</td>
+          </tr>
         </tbody>
       </table>
 

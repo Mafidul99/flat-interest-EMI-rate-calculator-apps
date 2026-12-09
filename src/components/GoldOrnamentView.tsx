@@ -421,7 +421,7 @@ export function GoldOrnamentView({
     setUploadError(null);
     setUploading(true);
     try {
-      const dataUrl = await compressGoldImage(file, 800, 0.8);
+      const dataUrl = await compressGoldImage(file, 1400, 0.92);
       setDraft((prev) => ({ ...prev, photoDataUrl: dataUrl }));
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Unable to process image.');
@@ -440,7 +440,7 @@ export function GoldOrnamentView({
     try {
       const added: GoldPhotoAttachment[] = [];
       for (const file of files) {
-        const dataUrl = await compressGoldImage(file, 900, 0.82);
+        const dataUrl = await compressGoldImage(file, 1400, 0.92);
         const cleanName = file.name.replace(/\.[^/.]+$/, '').slice(0, 32) || 'Gold Ornament';
         added.push({
           id: `gimg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
